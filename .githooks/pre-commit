@@ -1,0 +1,3 @@
+#!/bin/sh
+# Block commits that contain secrets / personal data (see scripts/check-secrets.js)
+exec node "$(git rev-parse --show-toplevel)/scripts/check-secrets.js"
