@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="zalobot-token" content="__ZALOBOT_TOKEN__" />
+  <title>Zalo AI Auto-Chat — AI Hay Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0068ff;
+      --primary-hover: #0054cc;
+      --primary-soft: #e8f1ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0068ff, #00a8ff);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .badge.ready { background: var(--success-soft); color: var(--success); border-color: #bbf7d0; }
+    .badge.ready .dot { background: var(--success); }
+    .badge.waiting_login { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+    .badge.waiting_login .dot { background: var(--warn); }
+    .badge.launching { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .badge.launching .dot { background: var(--primary); }
+    .badge.error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    .badge.error .dot { background: var(--danger); }
+
+    /* Master toggle */
+    .master-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+    .switch.green input:checked + .slider { background: var(--success); }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover { background: var(--surface-2); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff5f5;
+    }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+    /* Grid layout */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .count-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .card-body { padding: 16px 18px; }
+
+    /* Inputs */
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 104, 255, 0.12);
+    }
+    textarea { resize: vertical; min-height: 78px; }
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field { margin-bottom: 12px; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Add bar & filters */
+    .add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* Conversation list */
+    .conv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .conv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: 0.15s;
+    }
+    .conv-item.enabled {
+      border-color: #93c5fd;
+      background: #f5f9ff;
+    }
+    .conv-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .conv-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .conv-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .conv-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tag.unread { background: #fee2e2; color: #dc2626; border-color: #fecaca; }
+    .tag.attention { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .tag.prompt { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+    .conv-meta {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .conv-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    /* Logs */
+    .logs-box {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .log-row {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border-left: 3px solid #cbd5e1;
+      word-break: break-word;
+    }
+    .log-row.success { border-left-color: var(--success); background: #f0fdf4; }
+    .log-row.warn { border-left-color: var(--warn); background: #fffbeb; }
+    .log-row.error { border-left-color: var(--danger); background: #fef2f2; }
+    .log-time {
+      color: var(--muted);
+      font-size: 11px;
+      margin-right: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Test result box */
+    .test-output {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      font-size: 13px;
+      display: none;
+    }
+    .test-output.show { display: block; }
+    .test-output.err { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.2s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 500;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; font-size: 15px; }
+    .modal-body { padding: 16px 18px; }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">Z</div>
+        <div>
+          <h1>Zalo AI Auto-Chat</h1>
+          <p>Điều khiển tự động trả lời bằng <strong>AI Hay Platform</strong></p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="browserBadge" class="badge stopped">
+          <span class="dot"></span>
+          <span id="browserStatusText">Chưa mở Zalo Web</span>
+        </span>
+
+        <label class="master-toggle" title="Bật hoặc tắt auto-reply toàn hệ thống">
+          <span id="masterLabel">Auto-Chat: TẮT</span>
+          <span class="switch green">
+            <input type="checkbox" id="globalEnabledToggle" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <button id="btnStartBrowser" class="btn-primary">Mở Zalo Web</button>
+        <button id="btnOpenLogin" style="display:none;">Trang đăng nhập QR</button>
+        <button id="btnScan">Quét hội thoại</button>
+        <button id="btnStopBrowser" class="btn-danger" style="display:none;">Dừng</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left column: Conversations -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2>
+              Danh sách hội thoại
+              <span id="enabledCountPill" class="count-pill">0 đang bật</span>
+            </h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-sm" id="btnEnableAll">Bật tất cả</button>
+              <button class="btn-sm" id="btnDisableAll">Tắt tất cả</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <!-- Add conversation manually -->
+            <div class="add-bar">
+              <input
+                type="text"
+                id="newConvName"
+                placeholder="Nhập đúng tên Zalo để thêm thủ công (vd: Nguyễn Văn A)..."
+              />
+              <button id="btnAddConv" class="btn-primary" style="white-space:nowrap;">+ Thêm</button>
+            </div>
+
+            <!-- Search + filter tabs -->
+            <div class="toolbar">
+              <input
+                type="text"
+                id="searchConv"
+                placeholder="Tìm hội thoại..."
+                style="max-width: 240px; padding: 6px 10px;"
+              />
+              <div class="tabs">
+                <button class="tab active" data-filter="all">Tất cả (<span id="cntAll">0</span>)</button>
+                <button class="tab" data-filter="enabled">Đang bật (<span id="cntOn">0</span>)</button>
+                <button class="tab" data-filter="disabled">Đang tắt (<span id="cntOff">0</span>)</button>
+              </div>
+            </div>
+
+            <div id="convList" class="conv-list">
+              <div class="empty-state">
+                Chưa có hội thoại nào. Bấm <strong>Mở Zalo Web</strong> rồi đăng nhập để tự động quét, hoặc thêm tên thủ công ở ô trên.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Logs -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Nhật ký hoạt động</h2>
+            <button id="btnClearLogs" class="btn-sm">Xóa log</button>
+          </div>
+          <div class="card-body">
+            <div id="logsBox" class="logs-box">
+              <div style="color:var(--muted);">Chưa có nhật ký.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: AI Hay Settings + Tester -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Cấu hình AI Hay</h2>
+            <button id="btnRefreshModels" class="btn-sm">Tải lại model</button>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">Model AI Hay</label>
+              <select id="modelSelect">
+                <option value="aihay/hayvl-1">aihay/hayvl-1</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Model dự phòng (tự dùng khi model chính bị lỗi 502/503)</label>
+              <select id="fallbackModelSelect">
+                <option value="">(Không dùng dự phòng)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label">
+                API Key AI Hay <span id="maskedKeyHint" style="font-weight:400;"></span>
+              </label>
+              <input
+                type="password"
+                id="apiKeyInput"
+                placeholder="Để trống để giữ nguyên key hiện tại..."
+              />
+            </div>
+
+            <div class="field">
+              <label class="field-label">System Prompt mặc định (phong cách trả lời)</label>
+              <textarea id="systemPromptInput" rows="4"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Chữ ký cuối tin nhắn (để trống nếu không muốn ký)</label>
+              <input type="text" id="signatureInput" placeholder="--AI chatbot--" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label">Chu kỳ kiểm tra (giây)</label>
+                <input type="number" id="checkIntervalInput" min="1.5" max="60" step="0.5" />
+              </div>
+              <div class="field">
+                <label class="field-label">Trễ trước khi gửi (giây)</label>
+                <input type="number" id="replyDelayInput" min="0" max="30" step="0.5" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label">Temperature (0–2)</label>
+                <input type="number" id="temperatureInput" min="0" max="2" step="0.1" />
+              </div>
+              <div class="field">
+                <label class="field-label">Max tokens</label>
+                <input type="number" id="maxTokensInput" min="32" max="2000" step="10" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label">Số tin nhắn ngữ cảnh (1–20)</label>
+                <input type="number" id="contextMessagesInput" min="1" max="20" step="1" />
+              </div>
+              <div class="field">
+                <label class="field-label">Tối đa trả lời / phút / hội thoại</label>
+                <input type="number" id="maxRepliesInput" min="1" max="30" step="1" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label">Đọc ảnh trong tin nhắn</label>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; padding-top:6px;">
+                  <span class="switch">
+                    <input type="checkbox" id="readImagesInput" />
+                    <span class="slider"></span>
+                  </span>
+                  <span>Gửi ảnh cho AI xem (cần model có vision)</span>
+                </label>
+              </div>
+              <div class="field">
+                <label class="field-label">Số ảnh tối đa mỗi lần (0–4)</label>
+                <input type="number" id="maxImagesInput" min="0" max="4" step="1" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label style="display:flex; align-items:flex-start; gap:10px; font-size:13px;">
+                <span class="switch green" style="margin-top:2px;">
+                  <input type="checkbox" id="selectiveReplyInput" />
+                  <span class="slider"></span>
+                </span>
+                <span>
+                  <strong>Chỉ trả lời khi chắc chắn</strong><br />
+                  <span style="color:var(--muted); font-size:12px;">AI tự bỏ qua câu hỏi về thông tin nó không biết (lương, lịch, tiền…), việc cần bạn quyết định, chuyện nghiêm túc, tin không nói với bạn trong nhóm, hoặc tin chỉ để kết thúc ("ok", "👍"). Hội thoại bị bỏ qua sẽ có nhãn <em>Cần bạn trả lời</em>.</span>
+                </span>
+              </label>
+            </div>
+
+            <button id="btnSaveSettings" class="btn-primary" style="width:100%; justify-content:center;">
+              Lưu cấu hình
+            </button>
+          </div>
+        </div>
+
+        <!-- Security & LAN access -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Bảo mật &amp; truy cập mạng nội bộ</h2>
+            <button id="btnLogout" class="btn-sm" style="display:none;">Đăng xuất</button>
+          </div>
+          <div class="card-body">
+            <div id="secRemoteNote" class="field" style="display:none; font-size:13px; color:var(--muted);">
+              Bạn đang truy cập từ thiết bị khác. Chỉ đổi được mật khẩu / bật-tắt LAN trên chính máy chạy ZaloBot.
+            </div>
+
+            <div id="secLocalControls">
+              <div class="field">
+                <label class="field-label">
+                  Mật khẩu dashboard <span id="secPwState" style="font-weight:400;"></span>
+                </label>
+                <input type="password" id="secCurrentPw" placeholder="Mật khẩu hiện tại" autocomplete="current-password" style="margin-bottom:8px; display:none;" />
+                <input type="password" id="secNewPw" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" autocomplete="new-password" style="margin-bottom:8px;" />
+                <input type="password" id="secNewPw2" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" />
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                  <button id="btnSetPassword" class="btn-primary" style="flex:1; justify-content:center;">Lưu mật khẩu</button>
+                  <button id="btnRemovePassword" class="btn-danger" style="display:none;">Xóa mật khẩu</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:600;">
+                  <span class="switch green">
+                    <input type="checkbox" id="secLanToggle" />
+                    <span class="slider"></span>
+                  </span>
+                  <span>Cho phép truy cập trong mạng nội bộ (LAN)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="secLanUrls" style="font-size:13px; display:none;"></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;">
+              Thiết bị khác (điện thoại, laptop cùng Wi-Fi) mở địa chỉ trên và nhập mật khẩu.
+              Cho trình duyệt <strong>lưu mật khẩu</strong> để lần sau chỉ cần chạm <strong>vân tay / Face ID</strong>.
+              Kết nối trong LAN dùng HTTP (không mã hóa) — chỉ bật ở mạng tin cậy (nhà, văn phòng), không dùng Wi-Fi công cộng.
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick AI Test -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Thử nghiệm trả lời AI Hay</h2>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">Tên người gửi giả lập</label>
+              <input type="text" id="testFriendName" value="Bạn thân" />
+            </div>
+            <div class="field">
+              <label class="field-label">Tin nhắn thử nghiệm</label>
+              <input type="text" id="testMessage" value="Ê tối nay rảnh không đi cà phê?" />
+            </div>
+            <button id="btnTestAI" style="width:100%; justify-content:center;">
+              Gửi thử cho AI Hay
+            </button>
+            <div id="testOutput" class="test-output"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Conversation Modal -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Tùy chỉnh hội thoại</h3>
+        <button class="btn-sm" id="btnCloseModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editConvId" />
+        <div class="field">
+          <label class="field-label">Ghi chú</label>
+          <input type="text" id="editConvNote" placeholder="vd: Bạn đại học, sếp, khách hàng..." />
+        </div>
+        <div class="field">
+          <label class="field-label">Prompt riêng cho người này (tùy chọn)</label>
+          <textarea
+            id="editConvPrompt"
+            rows="4"
+            placeholder="vd: Nói chuyện thân thiết kiểu bạn bè, xưng mày tao, hay dùng emoji..."
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelModal">Hủy</button>
+        <button id="btnSaveConvModal" class="btn-primary">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let latestConfig = null;
+    let settingsInitialized = false;
+    let lastConvRenderKey = '';
+    let lastLogsRenderKey = '';
+    let refreshInFlight = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    const tokenMeta = document.querySelector('meta[name="zalobot-token"]');
+    let sessionToken = tokenMeta ? tokenMeta.getAttribute('content') || '' : '';
+
+    // Returns a finite number or the fallback (keeps 0 as a valid value)
+    function finiteOr(value, fallback) {
+      if (value === null || value === undefined) return fallback;
+      if (typeof value === 'string' && value.trim() === '') return fallback;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function readNumberInput(id, fallback) {
+      return finiteOr($(id).value, fallback);
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleTimeString('vi-VN', { hour12: false });
+      } catch {
+        return '';
+      }
+    }
+
+    // Fetch the current session token (server may have restarted → new token)
+    async function refreshSessionToken() {
+      const res = await fetch('/api/session', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.token) throw new Error(data.error || `HTTP ${res.status}`);
+      sessionToken = data.token;
+      return sessionToken;
+    }
+
+    async function api(url, options = {}, _retried = false) {
+      const method = String(options.method || 'GET').toUpperCase();
+      const headers = { ...(options.headers || {}) };
+      if (method !== 'GET') {
+        if (!sessionToken || sessionToken === '__ZALOBOT_TOKEN__') {
+          await refreshSessionToken().catch(() => {});
+        }
+        headers['X-ZaloBot-Token'] = sessionToken;
+      }
+      if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && data.code === 'AUTH_REQUIRED') {
+        location.replace('/'); // session expired / logged out → login page
+        throw new Error(data.error || 'Vui lòng đăng nhập.');
+      }
+      if (res.status === 403 && data.code === 'BAD_TOKEN' && !_retried) {
+        await refreshSessionToken();
+        return api(url, options, true); // retry once with the fresh token
+      }
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function renderStatus(status, config) {
+      const badge = $('browserBadge');
+      const text = $('browserStatusText');
+      badge.className = `badge ${status.browserStatus}`;
+      const labels = {
+        stopped: 'Chưa mở Zalo Web',
+        launching: 'Đang mở trình duyệt...',
+        waiting_login: 'Chờ quét mã QR',
+        ready: 'Đã kết nối Zalo Web',
+        error: 'Lỗi trình duyệt',
+      };
+      text.textContent = labels[status.browserStatus] || status.browserStatus;
+
+      const isRunning = ['launching', 'waiting_login', 'ready'].includes(status.browserStatus);
+      $('btnStartBrowser').style.display = isRunning ? 'none' : 'inline-flex';
+      $('btnOpenLogin').style.display = isRunning && status.browserStatus !== 'ready' ? 'inline-flex' : 'none';
+      $('btnStopBrowser').style.display = isRunning ? 'inline-flex' : 'none';
+
+      $('globalEnabledToggle').checked = Boolean(config.globalEnabled);
+      $('masterLabel').textContent = config.globalEnabled ? 'Auto-Chat: BẬT' : 'Auto-Chat: TẮT';
+    }
+
+    function renderConversations(conversations, force = false) {
+      const list = Array.isArray(conversations) ? conversations : [];
+      // lastSeen changes on every scan but is not displayed → ignore it in the snapshot
+      const renderKey = JSON.stringify([currentFilter, currentSearch, list], (k, v) =>
+        k === 'lastSeen' ? undefined : v
+      );
+      if (!force && renderKey === lastConvRenderKey) return; // nothing changed
+      lastConvRenderKey = renderKey;
+      const onCount = list.filter((c) => c.enabled).length;
+      const offCount = list.length - onCount;
+      $('cntAll').textContent = list.length;
+      $('cntOn').textContent = onCount;
+      $('cntOff').textContent = offCount;
+      $('enabledCountPill').textContent = `${onCount} đang bật`;
+
+      const filtered = list.filter((c) => {
+        if (currentFilter === 'enabled' && !c.enabled) return false;
+        if (currentFilter === 'disabled' && c.enabled) return false;
+        if (currentSearch) {
+          const q = currentSearch.toLowerCase();
+          return (
+            c.name.toLowerCase().includes(q) ||
+            String(c.note || '').toLowerCase().includes(q)
+          );
+        }
+        return true;
+      });
+
+      const container = $('convList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">Không có hội thoại phù hợp bộ lọc.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((c) => {
+          const initial = (c.name || '?').trim().charAt(0).toUpperCase();
+          const metaParts = [];
+          if (c.note) metaParts.push(escapeHtml(c.note));
+          if (c.replyCount > 0) metaParts.push(`Đã trả lời ${c.replyCount} lần`);
+          if (c.lastMessage) metaParts.push(`Gần nhất: "${escapeHtml(String(c.lastMessage).slice(0, 50))}"`);
+          const metaText = metaParts.join(' · ') || 'Chưa có tin nhắn ghi nhận';
+
+          return `
+            <div class="conv-item ${c.enabled ? 'enabled' : ''}">
+              <div class="conv-avatar">${escapeHtml(initial)}</div>
+              <div class="conv-info">
+                <div class="conv-name-row">
+                  <span class="conv-name">${escapeHtml(c.name)}</span>
+                  ${c.unread ? '<span class="tag unread">Chưa đọc</span>' : ''}
+                  ${c.needsAttention ? `<span class="tag attention" title="${escapeHtml(c.needsAttention)}">Cần bạn trả lời</span>` : ''}
+                  ${c.customPrompt ? '<span class="tag prompt">Prompt riêng</span>' : ''}
+                </div>
+                <div class="conv-meta">${metaText}</div>
+              </div>
+              <div class="conv-actions">
+                <button class="btn-sm" data-action="edit" data-id="${escapeHtml(c.id)}">Tùy chỉnh</button>
+                <button class="btn-sm btn-danger" data-action="delete" data-id="${escapeHtml(c.id)}">Xóa</button>
+                <label class="switch" title="${c.enabled ? 'Tắt auto-chat' : 'Bật auto-chat'}">
+                  <input type="checkbox" data-action="toggle" data-id="${escapeHtml(c.id)}" ${c.enabled ? 'checked' : ''} />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderLogs(logs) {
+      const renderKey = JSON.stringify(logs || []);
+      if (renderKey === lastLogsRenderKey) return; // nothing changed
+      lastLogsRenderKey = renderKey;
+      const box = $('logsBox');
+      if (!Array.isArray(logs) || logs.length === 0) {
+        box.innerHTML = `<div style="color:var(--muted);">Chưa có nhật ký.</div>`;
+        return;
+      }
+      box.innerHTML = logs
+        .map(
+          (l) => `
+          <div class="log-row ${escapeHtml(l.level)}">
+            <span class="log-time">${formatTime(l.time)}</span>
+            ${escapeHtml(l.message)}
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function hydrateSettingsForm(config) {
+      if (settingsInitialized) return;
+      settingsInitialized = true;
+      $('systemPromptInput').value = config.systemPrompt || '';
+      $('signatureInput').value = typeof config.signature === 'string' ? config.signature : '--AI chatbot--';
+      $('checkIntervalInput').value = (finiteOr(config.checkIntervalMs, 4000) / 1000).toFixed(1);
+      $('replyDelayInput').value = (finiteOr(config.replyDelayMs, 1200) / 1000).toFixed(1);
+      $('temperatureInput').value = finiteOr(config.temperature, 0.7);
+      $('maxTokensInput').value = finiteOr(config.maxTokens, 200);
+      $('contextMessagesInput').value = finiteOr(config.contextMessages, 8);
+      $('maxRepliesInput').value = finiteOr(config.maxRepliesPerMinute, 6);
+      $('readImagesInput').checked = config.readImages !== false;
+      $('selectiveReplyInput').checked = config.selectiveReply !== false;
+      $('maxImagesInput').value = finiteOr(config.maxImagesPerReply, 2);
+      $('maskedKeyHint').textContent = config.maskedApiKey ? `(Hiện tại: ${config.maskedApiKey})` : '(Chưa có)';
+      ensureModelOption($('modelSelect'), config.model);
+      if (config.fallbackModel) ensureModelOption($('fallbackModelSelect'), config.fallbackModel);
+      $('fallbackModelSelect').value = config.fallbackModel || '';
+      if (config.model) $('modelSelect').value = config.model;
+    }
+
+    // Make sure the currently configured model is selectable, so "Lưu" never overwrites it by accident
+    function ensureModelOption(select, model) {
+      if (!model) return;
+      const exists = Array.from(select.options).some((o) => o.value === model);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = model;
+        opt.textContent = `${model} (đang dùng)`;
+        select.insertBefore(opt, select.firstChild);
+      }
+    }
+
+    async function loadModels(forceRefresh = false) {
+      try {
+        const data = await api(`/api/models${forceRefresh ? '?refresh=1' : ''}`);
+        const select = $('modelSelect');
+        const previousSelection = select.value;
+        const currentModel = (latestConfig && latestConfig.model) || previousSelection;
+        if (Array.isArray(data.models) && data.models.length > 0) {
+          select.innerHTML = data.models
+            .map((m) => {
+              const price = m.pricing
+                ? ` — ${Number(m.pricing.input).toLocaleString('vi-VN')}đ / ${Number(m.pricing.output).toLocaleString('vi-VN')}đ / 1M tok`
+                : '';
+              return `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}${escapeHtml(price)}</option>`;
+            })
+            .join('');
+          ensureModelOption(select, currentModel);
+          // Keep what the user had picked (if still available), else the saved model
+          const ids = Array.from(select.options).map((o) => o.value);
+          select.value = ids.includes(previousSelection) ? previousSelection : currentModel || data.models[0].id;
+          if (!select.value) select.value = data.models[0].id;
+
+          // Fallback model list ("" = no fallback)
+          const fb = $('fallbackModelSelect');
+          const fbPrev = fb.dataset.loaded ? fb.value : (latestConfig ? latestConfig.fallbackModel || '' : '');
+          fb.innerHTML =
+            '<option value="">(Không dùng dự phòng)</option>' +
+            data.models.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
+          if (fbPrev) ensureModelOption(fb, fbPrev);
+          fb.value = fbPrev;
+          fb.dataset.loaded = '1';
+        }
+        if (forceRefresh) showToast('Đã cập nhật danh sách model từ AI Hay.');
+      } catch (err) {
+        if (forceRefresh) showToast(`Lỗi tải model: ${err.message}`);
+      }
+    }
+
+    function refreshState() {
+      if (refreshInFlight) return refreshInFlight; // never overlap requests
+      refreshInFlight = (async () => {
+        try {
+          const data = await api('/api/status');
+          latestConfig = data.config;
+          hydrateSettingsForm(data.config);
+          renderStatus(data.status, data.config);
+          renderConversations(data.config.conversations);
+          renderLogs(data.logs);
+        } catch (err) {
+          console.error('Lỗi tải trạng thái:', err);
+        }
+      })().finally(() => {
+        refreshInFlight = null;
+      });
+      return refreshInFlight;
+    }
+
+    function schedulePoll() {
+      setTimeout(async () => {
+        await refreshState();
+        schedulePoll();
+      }, 2500);
+    }
+
+    async function toggleConv(id, enabled, inputEl) {
+      try {
+        await api(`/api/conversations/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ enabled }),
+        });
+        showToast(enabled ? 'Đã BẬT auto-chat cho hội thoại này.' : 'Đã TẮT auto-chat cho hội thoại này.');
+      } catch (err) {
+        if (inputEl) inputEl.checked = !enabled; // revert UI
+        showToast(`Lỗi: ${err.message}`);
+      }
+      refreshState();
+    }
+
+    async function removeConv(id) {
+      const conv = latestConfig && latestConfig.conversations.find((c) => c.id === id);
+      const name = conv ? conv.name : id;
+      if (!confirm(`Xóa "${name}" khỏi danh sách?`)) return;
+      try {
+        await api(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast(`Đã xóa "${name}".`);
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    }
+
+    // Event delegation for the conversation list (no inline handlers)
+    $('convList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn || !$('convList').contains(btn)) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'edit') openEditModal(id);
+      else if (btn.dataset.action === 'delete') removeConv(id);
+    });
+    $('convList').addEventListener('change', (e) => {
+      const input = e.target;
+      if (!input || input.dataset.action !== 'toggle') return;
+      toggleConv(input.dataset.id, input.checked, input);
+    });
+
+    function openEditModal(id) {
+      if (!latestConfig) return;
+      const conv = latestConfig.conversations.find((c) => c.id === id);
+      if (!conv) return;
+      $('editConvId').value = conv.id;
+      $('editModalTitle').textContent = `Tùy chỉnh: ${conv.name}`;
+      $('editConvNote').value = conv.note || '';
+      $('editConvPrompt').value = conv.customPrompt || '';
+      $('editModal').classList.add('open');
+    }
+
+    function closeModal() {
+      $('editModal').classList.remove('open');
+    }
+
+    // Event bindings
+    $('btnCloseModal').onclick = closeModal;
+    $('btnCancelModal').onclick = closeModal;
+    $('editModal').onclick = (e) => {
+      if (e.target === $('editModal')) closeModal();
+    };
+
+    $('btnSaveConvModal').onclick = async () => {
+      const id = $('editConvId').value;
+      try {
+        await api(`/api/conversations/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            note: $('editConvNote').value.trim(),
+            customPrompt: $('editConvPrompt').value.trim(),
+          }),
+        });
+        closeModal();
+        showToast('Đã lưu tùy chỉnh hội thoại.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('globalEnabledToggle').onchange = async (e) => {
+      const enabled = e.target.checked;
+      try {
+        await api('/api/settings', {
+          method: 'POST',
+          body: JSON.stringify({ globalEnabled: enabled }),
+        });
+        showToast(enabled ? 'Đã BẬT Auto-Chat toàn hệ thống.' : 'Đã TẮT Auto-Chat.');
+      } catch (err) {
+        e.target.checked = !enabled; // revert UI
+        showToast(`Lỗi: ${err.message}`);
+      }
+      refreshState();
+    };
+
+    $('btnStartBrowser').onclick = async () => {
+      try {
+        $('btnStartBrowser').disabled = true;
+        await api('/api/browser/start', { method: 'POST' });
+        showToast('Đang mở trình duyệt Zalo Web...');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      } finally {
+        $('btnStartBrowser').disabled = false;
+      }
+    };
+
+    $('btnStopBrowser').onclick = async () => {
+      try {
+        await api('/api/browser/stop', { method: 'POST' });
+        showToast('Đã dừng trình duyệt Zalo Web.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnOpenLogin').onclick = async () => {
+      try {
+        await api('/api/browser/login', { method: 'POST' });
+        showToast('Đã chuyển sang trang đăng nhập QR Zalo.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnScan').onclick = async () => {
+      try {
+        $('btnScan').disabled = true;
+        const res = await api('/api/browser/scan', { method: 'POST' });
+        showToast(`Đã quét ${res.count} hội thoại từ Zalo Web.`);
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi quét: ${err.message}`);
+      } finally {
+        $('btnScan').disabled = false;
+      }
+    };
+
+    $('btnAddConv').onclick = async () => {
+      const name = $('newConvName').value.trim();
+      if (!name) return;
+      try {
+        await api('/api/conversations', {
+          method: 'POST',
+          body: JSON.stringify({ name, enabled: true }),
+        });
+        $('newConvName').value = '';
+        showToast(`Đã thêm "${name}" (BẬT).`);
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+    $('newConvName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('btnAddConv').click();
+    });
+
+    $('searchConv').oninput = (e) => {
+      currentSearch = e.target.value.trim();
+      if (latestConfig) renderConversations(latestConfig.conversations, true);
+    };
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        if (latestConfig) renderConversations(latestConfig.conversations, true);
+      };
+    });
+
+    $('btnEnableAll').onclick = async () => {
+      if (!confirm('Bật auto-chat cho TẤT CẢ hội thoại trong danh sách?')) return;
+      try {
+        await api('/api/conversations/bulk-toggle', {
+          method: 'POST',
+          body: JSON.stringify({ enabled: true }),
+        });
+        showToast('Đã bật tất cả hội thoại.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnDisableAll').onclick = async () => {
+      try {
+        await api('/api/conversations/bulk-toggle', {
+          method: 'POST',
+          body: JSON.stringify({ enabled: false }),
+        });
+        showToast('Đã tắt tất cả hội thoại.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnClearLogs').onclick = async () => {
+      try {
+        await api('/api/logs/clear', { method: 'POST' });
+        showToast('Đã xóa nhật ký.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnRefreshModels').onclick = () => loadModels(true);
+
+    $('btnSaveSettings').onclick = async () => {
+      try {
+        const payload = {
+          model: $('modelSelect').value,
+          fallbackModel: $('fallbackModelSelect').value,
+          systemPrompt: $('systemPromptInput').value.trim(),
+          signature: $('signatureInput').value.trim(),
+          checkIntervalMs: Math.round(readNumberInput('checkIntervalInput', 4) * 1000),
+          replyDelayMs: Math.round(readNumberInput('replyDelayInput', 1.2) * 1000),
+          temperature: readNumberInput('temperatureInput', 0.7),
+          maxTokens: Math.round(readNumberInput('maxTokensInput', 200)),
+          contextMessages: Math.round(readNumberInput('contextMessagesInput', 8)),
+          maxRepliesPerMinute: Math.round(readNumberInput('maxRepliesInput', 6)),
+          readImages: $('readImagesInput').checked,
+          selectiveReply: $('selectiveReplyInput').checked,
+          maxImagesPerReply: Math.round(readNumberInput('maxImagesInput', 2)),
+        };
+        const newKey = $('apiKeyInput').value.trim();
+        if (newKey) payload.aihayApiKey = newKey;
+
+        const res = await api('/api/settings', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        $('apiKeyInput').value = '';
+        $('maskedKeyHint').textContent = res.config.maskedApiKey
+          ? `(Hiện tại: ${res.config.maskedApiKey})`
+          : '(Chưa có)';
+        showToast('Đã lưu cấu hình AI Hay.');
+        refreshState();
+      } catch (err) {
+        showToast(`Lỗi lưu cấu hình: ${err.message}`);
+      }
+    };
+
+    $('btnTestAI').onclick = async () => {
+      const out = $('testOutput');
+      out.className = 'test-output show';
+      out.textContent = 'Đang gọi AI Hay...';
+      try {
+        const res = await api('/api/test-ai', {
+          method: 'POST',
+          body: JSON.stringify({
+            friendName: $('testFriendName').value.trim() || 'Bạn thân',
+            message: $('testMessage').value.trim() || 'Chào bạn!',
+            model: $('modelSelect').value,
+            systemPrompt: $('systemPromptInput').value.trim(),
+            signature: $('signatureInput').value.trim(),
+            selectiveReply: $('selectiveReplyInput').checked,
+          }),
+        });
+        const costInfo =
+          typeof res.costVnd === 'number' ? ` · ~${res.costVnd.toFixed(4)} đ` : '';
+        if (res.skipped) {
+          out.innerHTML = `<strong>AI chọn KHÔNG trả lời</strong> — ${escapeHtml(res.skipReason || 'không chắc chắn')}<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Model: ${escapeHtml(res.model)}${costInfo}</div>`;
+          return;
+        }
+        out.innerHTML = `<strong>${escapeHtml(res.text)}</strong><div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Model: ${escapeHtml(res.model)}${costInfo}${res.fallbackFrom ? ` · <span style="color:var(--warn);">dự phòng vì "${escapeHtml(res.fallbackFrom)}" đang lỗi</span>` : ''}</div>`;
+      } catch (err) {
+        out.className = 'test-output show err';
+        out.textContent = `Lỗi: ${err.message}`;
+      }
+    };
+
+    // ---- Security & LAN ----
+    function renderSecurity(sec) {
+      $('btnLogout').style.display = sec.isLocal ? 'none' : 'inline-flex';
+      $('secRemoteNote').style.display = sec.isLocal ? 'none' : 'block';
+      $('secLocalControls').style.display = sec.isLocal ? 'block' : 'none';
+      $('secPwState').textContent = sec.hasPassword ? '(đã đặt)' : '(chưa đặt)';
+      $('secCurrentPw').style.display = sec.hasPassword ? 'block' : 'none';
+      $('btnRemovePassword').style.display = sec.hasPassword ? 'inline-flex' : 'none';
+      $('btnSetPassword').textContent = sec.hasPassword ? 'Đổi mật khẩu' : 'Lưu mật khẩu';
+      $('secLanToggle').checked = Boolean(sec.lanAccess);
+      $('secLanToggle').disabled = !sec.hasPassword;
+      $('secLanToggle').closest('label').title = sec.hasPassword ? '' : 'Hãy đặt mật khẩu trước';
+
+      const box = $('secLanUrls');
+      if (sec.lanActive && sec.lanUrls.length) {
+        box.style.display = 'block';
+        box.innerHTML =
+          '<div style="font-weight:600; margin-bottom:4px;">Địa chỉ truy cập trong mạng nội bộ:</div>' +
+          sec.lanUrls.map((u) => `<div><code style="user-select:all;">${escapeHtml(u)}</code></div>`).join('');
+      } else if (sec.lanAccess) {
+        box.style.display = 'block';
+        box.textContent = 'Đã bật nhưng không tìm thấy địa chỉ mạng nội bộ trên máy này (kiểm tra Wi-Fi/LAN).';
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    async function loadSecurity() {
+      try {
+        const data = await api('/api/security');
+        renderSecurity(data.security);
+      } catch (err) {
+        console.error('Lỗi tải cài đặt bảo mật:', err);
+      }
+    }
+
+    $('btnSetPassword').onclick = async () => {
+      const pw = $('secNewPw').value;
+      if (pw !== $('secNewPw2').value) return showToast('Hai mật khẩu mới không khớp.');
+      try {
+        const data = await api('/api/security/password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword: $('secCurrentPw').value, newPassword: pw }),
+        });
+        ['secCurrentPw', 'secNewPw', 'secNewPw2'].forEach((id) => ($(id).value = ''));
+        renderSecurity(data.security);
+        showToast('Đã lưu mật khẩu dashboard.');
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnRemovePassword').onclick = async () => {
+      if (!confirm('Xóa mật khẩu? Truy cập mạng nội bộ sẽ bị tắt và mọi thiết bị khác bị đăng xuất.')) return;
+      try {
+        const data = await api('/api/security/password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword: $('secCurrentPw').value, newPassword: '' }),
+        });
+        $('secCurrentPw').value = '';
+        renderSecurity(data.security);
+        showToast('Đã xóa mật khẩu và tắt truy cập LAN.');
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('secLanToggle').onchange = async (e) => {
+      const enabled = e.target.checked;
+      try {
+        const data = await api('/api/security/lan', {
+          method: 'POST',
+          body: JSON.stringify({ enabled }),
+        });
+        renderSecurity(data.security);
+        showToast(enabled ? 'Đã mở truy cập mạng nội bộ.' : 'Đã tắt truy cập mạng nội bộ.');
+      } catch (err) {
+        e.target.checked = !enabled;
+        showToast(`Lỗi: ${err.message}`);
+      }
+    };
+
+    $('btnLogout').onclick = async () => {
+      try {
+        await api('/api/logout', { method: 'POST' });
+      } catch {
+        // ignore
+      }
+      location.replace('/');
+    };
+
+    // Init
+    (async () => {
+      await loadSecurity();
+      await refreshState();
+      await loadModels(false);
+      schedulePoll();
+    })();
+  </script>
+</body>
+</html>
