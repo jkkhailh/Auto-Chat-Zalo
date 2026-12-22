@@ -315,6 +315,31 @@
       box-shadow: 0 1px 2px rgba(0,0,0,0.06);
     }
 
+    .account-alert { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px;
+      border-radius:50%; background:#f59e0b; color:#fff; font-size:11px; font-weight:700; margin-left:2px; }
+    .prov-key a { color: inherit; text-decoration: underline; cursor: pointer; }
+    .tag.trigger { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+
+    /* Provider picker */
+    .prov-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .prov-tab {
+      border: 1.5px solid var(--border); background: var(--surface); border-radius: 10px;
+      padding: 10px 12px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .prov-tab:hover { border-color: var(--primary); }
+    .prov-tab.active { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .prov-tab .prov-name { font-weight: 600; font-size: 13.5px; color: var(--text); }
+    .prov-tab .prov-key { font-size: 11.5px; }
+    .prov-tab .prov-key.ok { color: #15803d; }
+    .prov-tab .prov-key.missing { color: #b45309; }
+    .prov-info { font-size: 12px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; margin-top: 8px; line-height: 1.5; }
+    .step-label { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; margin-right: 6px; }
+    .ai-summary { font-size: 12.5px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; line-height: 1.6; }
+    .ai-summary.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
     /* Conversation list */
     .conv-list {
       display: flex;
@@ -510,7 +535,7 @@
         <div class="brand-icon">Z</div>
         <div>
           <h1>Zalo AI Auto-Chat</h1>
-          <p>Điều khiển tự động trả lời bằng <strong>AI Hay Platform</strong></p>
+          <p>Điều khiển tự động trả lời bằng <strong id="providerSubtitle">AI</strong></p>
         </div>
       </div>
 
@@ -532,6 +557,9 @@
         <button id="btnOpenLogin" style="display:none;">Trang đăng nhập QR</button>
         <button id="btnScan">Quét hội thoại</button>
         <button id="btnStopBrowser" class="btn-danger" style="display:none;">Dừng</button>
+        <button id="btnAccount" title="API key, mật khẩu, truy cập mạng nội bộ">
+          <span aria-hidden="true">👤</span> Tài khoản <span id="accountAlert" class="account-alert" style="display:none;">!</span>
+        </button>
       </div>
     </div>
 
@@ -602,33 +630,49 @@
       <div>
         <div class="card">
           <div class="card-header">
-            <h2>Cấu hình AI Hay</h2>
+            <h2>Cấu hình AI (AI Hay / Google AI Studio)</h2>
             <button id="btnRefreshModels" class="btn-sm">Tải lại model</button>
           </div>
           <div class="card-body">
+            <div id="aiSummary" class="ai-summary" style="display:none;"></div>
+
             <div class="field">
-              <label class="field-label">Model AI Hay</label>
+              <label class="field-label"><span class="step-label">1</span>Chọn nhà cung cấp AI</label>
+              <div class="prov-tabs">
+                <button type="button" class="prov-tab" data-provider="aihay">
+                  <span class="prov-name">AI Hay</span>
+                  <span class="prov-key" id="provKeyAihay"></span>
+                </button>
+                <button type="button" class="prov-tab" data-provider="google">
+                  <span class="prov-name">Google AI Studio</span>
+                  <span class="prov-key" id="provKeyGoogle"></span>
+                </button>
+              </div>
+              <div class="prov-info" id="provInfoAihay">
+                <strong>Trả phí theo lượt (VNĐ)</strong>, có nhiều loại model: <code>aihay/*</code>, <code>google/gemini-*</code>, <code>openai/gpt-*</code>.
+                Giá hiện cạnh từng model. <code>aihay/hayvl-1</code> rẻ nhất và đọc được ảnh.
+              </div>
+              <div class="prov-info" id="provInfoGoogle" style="display:none;">
+                <strong>Miễn phí trong hạn mức</strong> (giới hạn số lượt mỗi phút/ngày), chỉ có model Gemini/Gemma
+                (<code>aistudio/*</code>). Gói miễn phí: Google có thể dùng dữ liệu gửi lên để cải thiện sản phẩm.
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label"><span class="step-label">2</span>Model trả lời <span id="modelProviderHint" style="font-weight:400;"></span></label>
               <select id="modelSelect">
                 <option value="aihay/hayvl-1">aihay/hayvl-1</option>
               </select>
             </div>
 
             <div class="field">
-              <label class="field-label">Model dự phòng (tự dùng khi model chính bị lỗi 502/503)</label>
+              <label class="field-label">Model dự phòng <span style="font-weight:400;">(tự dùng khi model chính lỗi hoặc hết hạn mức)</span></label>
               <select id="fallbackModelSelect">
                 <option value="">(Không dùng dự phòng)</option>
               </select>
-            </div>
-
-            <div class="field">
-              <label class="field-label">
-                API Key AI Hay <span id="maskedKeyHint" style="font-weight:400;"></span>
-              </label>
-              <input
-                type="password"
-                id="apiKeyInput"
-                placeholder="Để trống để giữ nguyên key hiện tại..."
-              />
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                Nên chọn model của <strong>nhà cung cấp còn lại</strong>: khi một bên lỗi, bên kia vẫn trả lời được.
+              </div>
             </div>
 
             <div class="field">
@@ -704,61 +748,33 @@
               </label>
             </div>
 
+            <div class="field" style="border-top:1px solid var(--border); padding-top:14px;">
+              <label style="display:flex; align-items:flex-start; gap:10px; font-size:13px;">
+                <span class="switch green" style="margin-top:2px;">
+                  <input type="checkbox" id="requireTriggerInput" />
+                  <span class="slider"></span>
+                </span>
+                <span>
+                  <strong>Chỉ trả lời khi được gọi bằng cú pháp</strong><br />
+                  <span style="color:var(--muted); font-size:12px;">Bot chỉ trả lời tin có chứa cú pháp bên dưới (vd: <code>@bot tối nay ăn gì</code>). Tin không có cú pháp bị bỏ qua và không tốn phí AI. Có thể chọn riêng cho từng hội thoại trong nút <em>Tùy chỉnh</em>.</span>
+                </span>
+              </label>
+              <input type="text" id="triggerKeywordsInput" placeholder="@bot, /bot" style="margin-top:8px;" />
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                Nhiều cú pháp cách nhau bằng dấu phẩy. Không phân biệt hoa thường. Trong nhóm Zalo, gõ <code>@</code> sẽ hiện danh sách thành viên, cứ gõ tiếp <code>bot</code> rồi gửi, hoặc dùng <code>/bot</code>.
+              </div>
+            </div>
+
             <button id="btnSaveSettings" class="btn-primary" style="width:100%; justify-content:center;">
               Lưu cấu hình
             </button>
           </div>
         </div>
 
-        <!-- Security & LAN access -->
-        <div class="card">
-          <div class="card-header">
-            <h2>Bảo mật &amp; truy cập mạng nội bộ</h2>
-            <button id="btnLogout" class="btn-sm" style="display:none;">Đăng xuất</button>
-          </div>
-          <div class="card-body">
-            <div id="secRemoteNote" class="field" style="display:none; font-size:13px; color:var(--muted);">
-              Bạn đang truy cập từ thiết bị khác. Chỉ đổi được mật khẩu / bật-tắt LAN trên chính máy chạy ZaloBot.
-            </div>
-
-            <div id="secLocalControls">
-              <div class="field">
-                <label class="field-label">
-                  Mật khẩu dashboard <span id="secPwState" style="font-weight:400;"></span>
-                </label>
-                <input type="password" id="secCurrentPw" placeholder="Mật khẩu hiện tại" autocomplete="current-password" style="margin-bottom:8px; display:none;" />
-                <input type="password" id="secNewPw" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" autocomplete="new-password" style="margin-bottom:8px;" />
-                <input type="password" id="secNewPw2" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" />
-                <div style="display:flex; gap:8px; margin-top:8px;">
-                  <button id="btnSetPassword" class="btn-primary" style="flex:1; justify-content:center;">Lưu mật khẩu</button>
-                  <button id="btnRemovePassword" class="btn-danger" style="display:none;">Xóa mật khẩu</button>
-                </div>
-              </div>
-
-              <div class="field">
-                <label style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:600;">
-                  <span class="switch green">
-                    <input type="checkbox" id="secLanToggle" />
-                    <span class="slider"></span>
-                  </span>
-                  <span>Cho phép truy cập trong mạng nội bộ (LAN)</span>
-                </label>
-              </div>
-            </div>
-
-            <div id="secLanUrls" style="font-size:13px; display:none;"></div>
-            <div style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;">
-              Thiết bị khác (điện thoại, laptop cùng Wi-Fi) mở địa chỉ trên và nhập mật khẩu.
-              Cho trình duyệt <strong>lưu mật khẩu</strong> để lần sau chỉ cần chạm <strong>vân tay / Face ID</strong>.
-              Kết nối trong LAN dùng HTTP (không mã hóa) — chỉ bật ở mạng tin cậy (nhà, văn phòng), không dùng Wi-Fi công cộng.
-            </div>
-          </div>
-        </div>
-
         <!-- Quick AI Test -->
         <div class="card">
           <div class="card-header">
-            <h2>Thử nghiệm trả lời AI Hay</h2>
+            <h2>Thử nghiệm trả lời AI</h2>
           </div>
           <div class="card-body">
             <div class="field">
@@ -770,10 +786,109 @@
               <input type="text" id="testMessage" value="Ê tối nay rảnh không đi cà phê?" />
             </div>
             <button id="btnTestAI" style="width:100%; justify-content:center;">
-              Gửi thử cho AI Hay
+              Gửi thử cho AI
             </button>
             <div id="testOutput" class="test-output"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal: API keys + security -->
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>Tài khoản</h3>
+        <div style="display:flex; gap:8px;">
+          <button id="btnLogout" class="btn-sm" style="display:none;">Đăng xuất</button>
+          <button class="btn-sm" id="btnCloseAccount">Đóng</button>
+        </div>
+      </div>
+      <div class="modal-body" style="max-height:75vh; overflow:auto;">
+        <div class="tabs" style="margin-bottom:14px;">
+          <button class="tab acc-tab active" data-acc-tab="keys">API Key</button>
+          <button class="tab acc-tab" data-acc-tab="security">Bảo mật &amp; truy cập LAN</button>
+        </div>
+
+        <div id="accTabKeys">
+          <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+            Nhập key của nhà cung cấp bạn muốn dùng. Key được lưu trên máy này và chỉ hiển thị dạng che.
+            Sau đó chọn nhà cung cấp và model trong mục <strong>Cấu hình AI</strong>.
+          </div>
+          <div class="field" id="aihayKeyPanel" style="padding-bottom:14px; border-bottom:1px solid var(--border);">
+            <label class="field-label">
+              API Key AI Hay <span id="maskedKeyHint" style="font-weight:400;"></span>
+            </label>
+            <input
+              type="password"
+              id="apiKeyInput"
+              placeholder="sk-... (để trống để giữ nguyên key hiện tại)"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field" id="googleKeyPanel">
+            <label class="field-label">
+              API Key Google AI Studio <span id="maskedGoogleKeyHint" style="font-weight:400;"></span>
+            </label>
+            <div style="display:flex; gap:8px;">
+              <input
+                type="password"
+                id="googleKeyInput"
+                placeholder="AIza... hoặc AQ.... (để trống để giữ nguyên)"
+                autocomplete="off"
+                style="flex:1;"
+              />
+              <button id="btnClearGoogleKey" class="btn-sm btn-danger" style="display:none;">Xóa</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+              Lấy key miễn phí tại
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>.
+            </div>
+          </div>
+
+
+          <button id="btnSaveKeys" class="btn-primary" style="width:100%; justify-content:center; margin-top:4px;">Lưu API key</button>
+        </div>
+
+        <div id="accTabSecurity" style="display:none;">
+        <div id="secRemoteNote" class="field" style="display:none; font-size:13px; color:var(--muted);">
+          Bạn đang truy cập từ thiết bị khác. Chỉ đổi được mật khẩu / bật-tắt LAN trên chính máy chạy ZaloBot.
+        </div>
+
+        <div id="secLocalControls">
+          <div class="field">
+            <label class="field-label">
+              Mật khẩu dashboard <span id="secPwState" style="font-weight:400;"></span>
+            </label>
+            <input type="password" id="secCurrentPw" placeholder="Mật khẩu hiện tại" autocomplete="current-password" style="margin-bottom:8px; display:none;" />
+            <input type="password" id="secNewPw" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" autocomplete="new-password" style="margin-bottom:8px;" />
+            <input type="password" id="secNewPw2" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" />
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button id="btnSetPassword" class="btn-primary" style="flex:1; justify-content:center;">Lưu mật khẩu</button>
+              <button id="btnRemovePassword" class="btn-danger" style="display:none;">Xóa mật khẩu</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:600;">
+              <span class="switch green">
+                <input type="checkbox" id="secLanToggle" />
+                <span class="slider"></span>
+              </span>
+              <span>Cho phép truy cập trong mạng nội bộ (LAN)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="secLanUrls" style="font-size:13px; display:none;"></div>
+        <div style="font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;">
+          Thiết bị khác (điện thoại, laptop cùng Wi-Fi) mở địa chỉ trên và nhập mật khẩu.
+          Cho trình duyệt <strong>lưu mật khẩu</strong> để lần sau chỉ cần chạm <strong>vân tay / Face ID</strong>.
+          Kết nối trong LAN dùng HTTP (không mã hóa) — chỉ bật ở mạng tin cậy (nhà, văn phòng), không dùng Wi-Fi công cộng.
+        </div>
+      
         </div>
       </div>
     </div>
@@ -791,6 +906,14 @@
         <div class="field">
           <label class="field-label">Ghi chú</label>
           <input type="text" id="editConvNote" placeholder="vd: Bạn đại học, sếp, khách hàng..." />
+        </div>
+        <div class="field">
+          <label class="field-label">Cú pháp gọi bot (@bot, /bot...)</label>
+          <select id="editConvTrigger">
+            <option value="default">Theo cài đặt chung</option>
+            <option value="required">Luôn cần cú pháp mới trả lời (nên dùng cho nhóm)</option>
+            <option value="off">Không cần cú pháp, trả lời bình thường</option>
+          </select>
         </div>
         <div class="field">
           <label class="field-label">Prompt riêng cho người này (tùy chọn)</label>
@@ -973,6 +1096,7 @@
                   <span class="conv-name">${escapeHtml(c.name)}</span>
                   ${c.unread ? '<span class="tag unread">Chưa đọc</span>' : ''}
                   ${c.needsAttention ? `<span class="tag attention" title="${escapeHtml(c.needsAttention)}">Cần bạn trả lời</span>` : ''}
+                  ${(c.trigger === 'required' || (c.trigger !== 'off' && latestConfig && latestConfig.requireTrigger)) ? '<span class="tag trigger" title="Chỉ trả lời khi được gọi bằng cú pháp">Cần cú pháp</span>' : ''}
                   ${c.customPrompt ? '<span class="tag prompt">Prompt riêng</span>' : ''}
                 </div>
                 <div class="conv-meta">${metaText}</div>
@@ -1025,12 +1149,11 @@
       $('maxRepliesInput').value = finiteOr(config.maxRepliesPerMinute, 6);
       $('readImagesInput').checked = config.readImages !== false;
       $('selectiveReplyInput').checked = config.selectiveReply !== false;
+      $('requireTriggerInput').checked = Boolean(config.requireTrigger);
+      $('triggerKeywordsInput').value = config.triggerKeywords || '@bot, /bot';
       $('maxImagesInput').value = finiteOr(config.maxImagesPerReply, 2);
-      $('maskedKeyHint').textContent = config.maskedApiKey ? `(Hiện tại: ${config.maskedApiKey})` : '(Chưa có)';
-      ensureModelOption($('modelSelect'), config.model);
-      if (config.fallbackModel) ensureModelOption($('fallbackModelSelect'), config.fallbackModel);
-      $('fallbackModelSelect').value = config.fallbackModel || '';
-      if (config.model) $('modelSelect').value = config.model;
+      selectedProvider = providerOf(config.model);
+      setProvider(selectedProvider);
     }
 
     // Make sure the currently configured model is selectable, so "Lưu" never overwrites it by accident
@@ -1045,39 +1168,132 @@
       }
     }
 
+    // ---- Provider / model selection ----
+    const PROVIDER_NAMES = { aihay: 'AI Hay', google: 'Google AI Studio' };
+    let allModels = [];
+    let selectedProvider = 'aihay';
+
+    function providerOf(modelId) {
+      return String(modelId || '').startsWith('aistudio/') ? 'google' : 'aihay';
+    }
+
+    function providerHasKey(p, config = latestConfig) {
+      if (!config) return false;
+      return p === 'google' ? Boolean(config.hasGoogleApiKey) : Boolean(config.hasApiKey);
+    }
+
+    function modelLabel(m) {
+      if (m.provider === 'google') return m.id;
+      const price = m.pricing
+        ? ` — ${Number(m.pricing.input).toLocaleString('vi-VN')}đ / ${Number(m.pricing.output).toLocaleString('vi-VN')}đ / 1M tok`
+        : '';
+      return m.id + price;
+    }
+
+    function optionHtml(m) {
+      return `<option value="${escapeHtml(m.id)}">${escapeHtml(modelLabel(m))}${m.capabilities && m.capabilities.includes('vision') ? ' · đọc ảnh' : ''}</option>`;
+    }
+
+    function renderModelSelects() {
+      const select = $('modelSelect');
+      const cfgModel = latestConfig ? latestConfig.model : '';
+      const prev = select.dataset.loaded ? select.value : cfgModel;
+      const list = allModels.filter((m) => (m.provider || providerOf(m.id)) === selectedProvider);
+
+      if (!providerHasKey(selectedProvider)) {
+        select.innerHTML = `<option value="">— ${PROVIDER_NAMES[selectedProvider]} chưa có API key: mở menu Tài khoản để nhập —</option>`;
+        select.disabled = true;
+      } else if (list.length === 0) {
+        select.innerHTML = '<option value="">— Chưa tải được model, bấm "Tải lại model" —</option>';
+        if (cfgModel && providerOf(cfgModel) === selectedProvider) ensureModelOption(select, cfgModel);
+        select.disabled = select.options.length <= 1 && !select.options[0].value;
+        if (!select.disabled) select.value = cfgModel;
+      } else {
+        select.disabled = false;
+        select.innerHTML = list.map(optionHtml).join('');
+        const ids = list.map((m) => m.id);
+        if (prev && providerOf(prev) === selectedProvider && !ids.includes(prev)) ensureModelOption(select, prev);
+        const want = [prev, cfgModel].find((x) => x && providerOf(x) === selectedProvider && Array.from(select.options).some((o) => o.value === x));
+        select.value = want || ids[0];
+      }
+      select.dataset.loaded = '1';
+
+      // Fallback: grouped by provider (only providers that have a key)
+      const fb = $('fallbackModelSelect');
+      const fbPrev = fb.dataset.loaded ? fb.value : (latestConfig ? latestConfig.fallbackModel || '' : '');
+      let html = '<option value="">(Không dùng dự phòng)</option>';
+      for (const p of ['aihay', 'google']) {
+        if (!providerHasKey(p)) continue;
+        const items = allModels.filter((m) => (m.provider || providerOf(m.id)) === p);
+        if (items.length) html += `<optgroup label="${PROVIDER_NAMES[p]}">${items.map(optionHtml).join('')}</optgroup>`;
+      }
+      fb.innerHTML = html;
+      if (fbPrev) ensureModelOption(fb, fbPrev);
+      fb.value = fbPrev;
+      fb.dataset.loaded = '1';
+
+      $('modelProviderHint').textContent = `(chỉ hiện model của ${PROVIDER_NAMES[selectedProvider]})`;
+      renderAiSummary();
+    }
+
+    function renderProviderKeys(config) {
+      for (const [p, el] of [['aihay', 'provKeyAihay'], ['google', 'provKeyGoogle']]) {
+        const has = providerHasKey(p, config);
+        $(el).innerHTML = has ? '✓ Đã có API key' : '○ Chưa có key · <a data-open-account="keys">nhập trong Tài khoản</a>';
+        $(el).className = `prov-key ${has ? 'ok' : 'missing'}`;
+      }
+      $('accountAlert').style.display = config && !config.hasApiKey && !config.hasGoogleApiKey ? '' : 'none';
+      $('maskedKeyHint').textContent = config && config.maskedApiKey ? `(Hiện tại: ${config.maskedApiKey})` : '(Chưa có)';
+      renderGoogleKeyHint(config);
+    }
+
+    function setProvider(p) {
+      selectedProvider = p;
+      document.querySelectorAll('.prov-tab').forEach((b) => b.classList.toggle('active', b.dataset.provider === p));
+      $('provInfoAihay').style.display = p === 'aihay' ? '' : 'none';
+      $('provInfoGoogle').style.display = p === 'google' ? '' : 'none';
+      renderModelSelects();
+    }
+
+    function renderAiSummary() {
+      const cfg = latestConfig;
+      const box = $('aiSummary');
+      if (!cfg) return;
+      const saved = cfg.model;
+      const sp = providerOf(saved);
+      $('providerSubtitle').textContent = `${PROVIDER_NAMES[sp]} · ${saved}`;
+      const fbText = cfg.fallbackModel
+        ? `dự phòng <strong>${escapeHtml(cfg.fallbackModel)}</strong> (${PROVIDER_NAMES[providerOf(cfg.fallbackModel)]})`
+        : 'không có dự phòng';
+      const pending = $('modelSelect').value && $('modelSelect').value !== saved;
+      const noKey = !providerHasKey(sp, cfg);
+      box.className = `ai-summary${pending || noKey ? ' warn' : ''}`;
+      box.innerHTML =
+        `<strong>Bot đang dùng:</strong> ${PROVIDER_NAMES[sp]} · <strong>${escapeHtml(saved)}</strong>, ${fbText}.` +
+        (noKey ? `<br>⚠ ${PROVIDER_NAMES[sp]} chưa có API key, bot sẽ báo lỗi.` : '') +
+        (pending ? '<br>✎ Bạn vừa đổi lựa chọn, bấm <strong>Lưu cấu hình</strong> để áp dụng.' : '');
+      box.style.display = '';
+    }
+
+    document.querySelectorAll('.prov-tab').forEach((b) => {
+      b.onclick = () => setProvider(b.dataset.provider);
+    });
+    $('modelSelect').addEventListener('change', renderAiSummary);
+    $('fallbackModelSelect').addEventListener('change', renderAiSummary);
+
     async function loadModels(forceRefresh = false) {
       try {
         const data = await api(`/api/models${forceRefresh ? '?refresh=1' : ''}`);
-        const select = $('modelSelect');
-        const previousSelection = select.value;
-        const currentModel = (latestConfig && latestConfig.model) || previousSelection;
-        if (Array.isArray(data.models) && data.models.length > 0) {
-          select.innerHTML = data.models
-            .map((m) => {
-              const price = m.pricing
-                ? ` — ${Number(m.pricing.input).toLocaleString('vi-VN')}đ / ${Number(m.pricing.output).toLocaleString('vi-VN')}đ / 1M tok`
-                : '';
-              return `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}${escapeHtml(price)}</option>`;
-            })
-            .join('');
-          ensureModelOption(select, currentModel);
-          // Keep what the user had picked (if still available), else the saved model
-          const ids = Array.from(select.options).map((o) => o.value);
-          select.value = ids.includes(previousSelection) ? previousSelection : currentModel || data.models[0].id;
-          if (!select.value) select.value = data.models[0].id;
-
-          // Fallback model list ("" = no fallback)
-          const fb = $('fallbackModelSelect');
-          const fbPrev = fb.dataset.loaded ? fb.value : (latestConfig ? latestConfig.fallbackModel || '' : '');
-          fb.innerHTML =
-            '<option value="">(Không dùng dự phòng)</option>' +
-            data.models.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
-          if (fbPrev) ensureModelOption(fb, fbPrev);
-          fb.value = fbPrev;
-          fb.dataset.loaded = '1';
+        allModels = Array.isArray(data.models) ? data.models : [];
+        renderModelSelects();
+        if (Array.isArray(data.warnings) && data.warnings.length) {
+          showToast(`Một nhà cung cấp lỗi: ${data.warnings[0]}`);
+        } else if (forceRefresh) {
+          showToast('Đã cập nhật danh sách model.');
         }
-        if (forceRefresh) showToast('Đã cập nhật danh sách model từ AI Hay.');
       } catch (err) {
+        allModels = [];
+        renderModelSelects();
         if (forceRefresh) showToast(`Lỗi tải model: ${err.message}`);
       }
     }
@@ -1089,6 +1305,8 @@
           const data = await api('/api/status');
           latestConfig = data.config;
           hydrateSettingsForm(data.config);
+          renderProviderKeys(data.config);
+          renderAiSummary();
           renderStatus(data.status, data.config);
           renderConversations(data.config.conversations);
           renderLogs(data.logs);
@@ -1157,6 +1375,7 @@
       $('editModalTitle').textContent = `Tùy chỉnh: ${conv.name}`;
       $('editConvNote').value = conv.note || '';
       $('editConvPrompt').value = conv.customPrompt || '';
+      $('editConvTrigger').value = conv.trigger || 'default';
       $('editModal').classList.add('open');
     }
 
@@ -1179,6 +1398,7 @@
           body: JSON.stringify({
             note: $('editConvNote').value.trim(),
             customPrompt: $('editConvPrompt').value.trim(),
+            trigger: $('editConvTrigger').value,
           }),
         });
         closeModal();
@@ -1274,9 +1494,9 @@
       if (latestConfig) renderConversations(latestConfig.conversations, true);
     };
 
-    document.querySelectorAll('.tab').forEach((btn) => {
+    document.querySelectorAll('.tab[data-filter]').forEach((btn) => {
       btn.onclick = () => {
-        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab[data-filter]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         currentFilter = btn.dataset.filter;
         if (latestConfig) renderConversations(latestConfig.conversations, true);
@@ -1325,7 +1545,6 @@
     $('btnSaveSettings').onclick = async () => {
       try {
         const payload = {
-          model: $('modelSelect').value,
           fallbackModel: $('fallbackModelSelect').value,
           systemPrompt: $('systemPromptInput').value.trim(),
           signature: $('signatureInput').value.trim(),
@@ -1337,23 +1556,103 @@
           maxRepliesPerMinute: Math.round(readNumberInput('maxRepliesInput', 6)),
           readImages: $('readImagesInput').checked,
           selectiveReply: $('selectiveReplyInput').checked,
+          requireTrigger: $('requireTriggerInput').checked,
+          triggerKeywords: $('triggerKeywordsInput').value.trim(),
           maxImagesPerReply: Math.round(readNumberInput('maxImagesInput', 2)),
         };
-        const newKey = $('apiKeyInput').value.trim();
-        if (newKey) payload.aihayApiKey = newKey;
+        if (!providerHasKey(selectedProvider)) {
+          showToast(`${PROVIDER_NAMES[selectedProvider]} chưa có API key — nhập trong menu Tài khoản.`);
+          openAccount('keys');
+          return;
+        }
+        // Model is only sent when one of the selected provider's models is chosen
+        if ($('modelSelect').value) payload.model = $('modelSelect').value;
 
         const res = await api('/api/settings', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        $('apiKeyInput').value = '';
-        $('maskedKeyHint').textContent = res.config.maskedApiKey
-          ? `(Hiện tại: ${res.config.maskedApiKey})`
-          : '(Chưa có)';
-        showToast('Đã lưu cấu hình AI Hay.');
+        latestConfig = { ...latestConfig, ...res.config };
+        renderAiSummary();
+        showToast(`Đã lưu: ${PROVIDER_NAMES[providerOf(latestConfig.model)]} · ${latestConfig.model}`);
         refreshState();
       } catch (err) {
         showToast(`Lỗi lưu cấu hình: ${err.message}`);
+      }
+    };
+
+    function renderGoogleKeyHint(config) {
+      const has = Boolean(config && config.hasGoogleApiKey);
+      $('maskedGoogleKeyHint').textContent = has
+        ? `(Hiện tại: ${config.maskedGoogleApiKey}${config.googleKeyFromEnv ? ', từ file .env' : ''})`
+        : '(Chưa có)';
+      $('btnClearGoogleKey').style.display = has && !config.googleKeyFromEnv ? '' : 'none';
+    }
+
+    // ---- Account menu ----
+    function openAccount(tab = 'keys') {
+      document.querySelectorAll('.acc-tab').forEach((b) => b.classList.toggle('active', b.dataset.accTab === tab));
+      $('accTabKeys').style.display = tab === 'keys' ? '' : 'none';
+      $('accTabSecurity').style.display = tab === 'security' ? '' : 'none';
+      $('accountModal').classList.add('open');
+      if (tab === 'security') loadSecurity();
+    }
+    function closeAccount() {
+      $('accountModal').classList.remove('open');
+    }
+    $('btnAccount').onclick = () => openAccount('keys');
+    $('btnCloseAccount').onclick = closeAccount;
+    $('accountModal').onclick = (e) => {
+      if (e.target === $('accountModal')) closeAccount();
+    };
+    document.querySelectorAll('.acc-tab').forEach((b) => {
+      b.onclick = () => openAccount(b.dataset.accTab);
+    });
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-open-account]');
+      if (link) {
+        e.preventDefault();
+        e.stopPropagation();
+        openAccount(link.dataset.openAccount);
+      }
+    });
+
+    $('btnSaveKeys').onclick = async () => {
+      const payload = {};
+      const k1 = $('apiKeyInput').value.trim();
+      const k2 = $('googleKeyInput').value.trim();
+      if (k1) payload.aihayApiKey = k1;
+      if (k2) payload.googleApiKey = k2;
+      if (!k1 && !k2) {
+        showToast('Chưa nhập key mới nào.');
+        return;
+      }
+      try {
+        const res = await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+        $('apiKeyInput').value = '';
+        $('googleKeyInput').value = '';
+        latestConfig = { ...latestConfig, ...res.config };
+        renderProviderKeys(latestConfig);
+        await loadModels(true);
+        showToast('Đã lưu API key. Chọn nhà cung cấp và model trong Cấu hình AI rồi bấm Lưu cấu hình.');
+      } catch (err) {
+        showToast(`Lỗi lưu key: ${err.message}`);
+      }
+    };
+
+    $('btnClearGoogleKey').onclick = async () => {
+      if (!confirm('Xóa Google AI Studio API Key? Các model aistudio/... sẽ ngừng hoạt động.')) return;
+      try {
+        const res = await api('/api/settings', {
+          method: 'POST',
+          body: JSON.stringify({ clearGoogleApiKey: true }),
+        });
+        latestConfig = { ...latestConfig, ...res.config };
+        renderProviderKeys(latestConfig);
+        showToast('Đã xóa Google AI Studio API Key.');
+        loadModels(true);
+      } catch (err) {
+        showToast(`Lỗi: ${err.message}`);
       }
     };
 

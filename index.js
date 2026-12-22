@@ -435,7 +435,7 @@ async function handleRequest(req, res) {
     if (method === 'GET' && pathname === '/api/models') {
       const force = url.searchParams.get('refresh') === '1';
       const models = await aihay.listModels({ forceRefresh: force });
-      return sendJson(res, 200, { ok: true, models });
+      return sendJson(res, 200, { ok: true, models, warnings: models.warnings || [] });
     }
 
     if (method === 'POST' && pathname === '/api/test-ai') {

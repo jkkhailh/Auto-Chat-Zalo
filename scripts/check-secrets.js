@@ -34,6 +34,7 @@ const PATTERNS = [
   { re: /\b(ghp|gho|github_pat)_[A-Za-z0-9_]{20,}/, why: 'GitHub token' },
   { re: /\bAKIA[0-9A-Z]{16}\b/, why: 'AWS access key' },
   { re: /\bAIza[0-9A-Za-z_-]{30,}/, why: 'Google API key' },
+  { re: /\bAQ\.[0-9A-Za-z_-]{30,}/, why: 'Google API key (dạng AQ.)' },
   {
     re: /\b(api[_-]?key|secret|password|passwd|token)\b\s*[:=]\s*["'][^"'\s]{12,}["']/i,
     why: 'giá trị bí mật gán cứng trong code',
@@ -64,6 +65,7 @@ function loadLocalSecrets() {
     try {
       const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
       if (cfg.aihayApiKey && cfg.aihayApiKey.length >= 8) values.push({ val: cfg.aihayApiKey, why: 'API key trong config.json' });
+      if (cfg.googleApiKey && cfg.googleApiKey.length >= 8) values.push({ val: cfg.googleApiKey, why: 'Google API key trong config.json' });
       if (cfg.dashboardPasswordHash) values.push({ val: cfg.dashboardPasswordHash, why: 'mật khẩu đã băm' });
       for (const c of cfg.conversations || []) {
         const n = String(c.name || '').trim();
